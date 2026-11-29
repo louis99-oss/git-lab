@@ -1,18 +1,18 @@
-"""Consumer - stale działa i wykonuje prace z kolejki (pliku CSV).
+"""Consumer - stale działa i wykonuje prace z kolejki RabbitMQ.
 
-Co POLL_INTERVAL sekund sprawdza plik. Gdy znajdzie pracę pending,
-zmienia jej status na in_progress, wykonuje ją (WORK_TIME sekund),
-a potem ustawia status done.
+Co POLL_INTERVAL sekund sprawdza kolejkę (basic_get). Gdy znajdzie pracę,
+ma ona status in_progress (wiadomość pobrana, bez potwierdzenia),
+konsumer wykonuje ją (WORK_TIME sekund), a potem potwierdza (ack) - done.
 
 Przykład (kilku konsumerów - każdy w osobnym terminalu):
     python consumer.py --name c1
     python consumer.py --name c2
 """
 import argparse
+import json
 import os
-import time
 
-from queue_file import finish_job, take_job
+from queue_rabbit import DONE, IN_PROGRESS, QUEUE_NAME, connect
 
 WORK_TIME = 30
 POLL_INTERVAL = 5
@@ -26,17 +26,22 @@ def main() -> None:
                         help="czas wykonania jednej pracy w sekundach")
     args = parser.parse_args()
 
+    connection, channel = connect()
     print(f"[{args.name}] start, czekam na prace...")
     while True:
-        job = take_job(args.name)
-        if job is None:
-            time.sleep(POLL_INTERVAL)
+        # auto_ack=False - Rabbit usunie wiadomość dopiero po naszym ack
+        method, _, body = channel.basic_get(queue=QUEUE_NAME, auto_ack=False)
+        if method is None:
+            # connection.sleep zamiast time.sleep - połączenie dalej
+            # obsługuje heartbeaty, więc Rabbit nas nie rozłączy
+            connection.sleep(POLL_INTERVAL)
             continue
 
-        print(f"[{args.name}] praca {job['id']}: in_progress")
-        time.sleep(args.work_time)
-        finish_job(job["id"])
-        print(f"[{args.name}] praca {job['id']}: done")
+        job = json.loads(body)
+        print(f"[{args.name}] praca {job['id']}: {IN_PROGRESS}")
+        connection.sleep(args.work_time)
+        channel.basic_ack(delivery_tag=method.delivery_tag)
+        print(f"[{args.name}] praca {job['id']}: {DONE}")
 
 
 if __name__ == "__main__":
