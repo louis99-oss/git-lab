@@ -1,0 +1,8 @@
+__pycache__/
+.DS_Store
+.venv/
+.vscode/
+queue.csv
+queue.lock
+queue.db
+.pytest_cache/
