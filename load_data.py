@@ -18,8 +18,10 @@ def read_csv(file_name: str) -> list[dict]:
 
 
 def load() -> None:
-    # tworzymy tabele od zera, żeby skrypt można było puszczać wielokrotnie
-    Base.metadata.drop_all(engine)
+    # tabele z danymi tworzymy od zera, żeby skrypt można było puszczać
+    # wielokrotnie; tabela users zostaje nietknięta
+    data_tables = [model.__table__ for model in (Movie, Link, Rating, Tag)]
+    Base.metadata.drop_all(engine, tables=data_tables)
     Base.metadata.create_all(engine)
 
     with SessionLocal() as db:

@@ -3,6 +3,11 @@
 Każdy test dostaje świeżą bazę SQLite w pamięci (nie rusza movies.db),
 wypełnioną małym, znanym zestawem danych. Zależność get_db w aplikacji
 jest podmieniana, więc requesty z TestClient trafiają do bazy testowej.
+
+Klienci:
+- client      - zalogowany administrator (token z rolą ROLE_ADMIN),
+- user_client - zalogowany zwykły użytkownik (bez ról),
+- anon_client - bez tokena.
 """
 import pytest
 from fastapi.testclient import TestClient
@@ -10,9 +15,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from auth import ROLE_ADMIN, create_token, hash_password
 from database import Base, get_db
 from main import app
-from models import Link, Movie, Rating, Tag
+from models import Link, Movie, Rating, Tag, User
 
 MOVIES = [
     Movie(id=1, title="Toy Story (1995)",
@@ -33,6 +39,15 @@ TAGS = [
     Tag(id=1, user_id=2, movie_id=1, tag="funny", timestamp=1445714994),
     Tag(id=2, user_id=2, movie_id=3, tag="classic", timestamp=1445714996),
 ]
+ADMIN_PASSWORD = "admin123"
+USER_PASSWORD = "haslo123"
+# hashujemy raz na cały moduł - bcrypt jest celowo wolny
+USERS = [
+    User(id=1, username="admin",
+         hashed_password=hash_password(ADMIN_PASSWORD), roles=[ROLE_ADMIN]),
+    User(id=2, username="jan",
+         hashed_password=hash_password(USER_PASSWORD), roles=[]),
+]
 
 
 @pytest.fixture
@@ -47,7 +62,7 @@ def db_session():
     Base.metadata.create_all(engine)
     session = sessionmaker(bind=engine)()
 
-    for rows in (MOVIES, LINKS, RATINGS, TAGS):
+    for rows in (MOVIES, LINKS, RATINGS, TAGS, USERS):
         for row in rows:
             # kopia obiektu - każdy test dostaje własne, świeże instancje
             data = {c.name: getattr(row, c.name)
@@ -62,7 +77,21 @@ def db_session():
 
 
 @pytest.fixture
-def client(db_session):
+def anon_client(db_session):
     app.dependency_overrides[get_db] = lambda: db_session
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(anon_client):
+    token = create_token(1, "admin", [ROLE_ADMIN])
+    anon_client.headers["Authorization"] = f"Bearer {token}"
+    return anon_client
+
+
+@pytest.fixture
+def user_client(anon_client):
+    token = create_token(2, "jan", [])
+    anon_client.headers["Authorization"] = f"Bearer {token}"
+    return anon_client

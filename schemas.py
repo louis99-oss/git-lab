@@ -54,3 +54,27 @@ class TagOut(TagIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserIn(BaseModel):
+    username: str
+    password: str
+    roles: list[str] = []
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    roles: list[str]
