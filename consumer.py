@@ -1,6 +1,6 @@
-"""Consumer - stale działa i wykonuje prace z kolejki (pliku CSV).
+"""Consumer - stale działa i wykonuje prace z kolejki (bazy SQLite).
 
-Co POLL_INTERVAL sekund sprawdza plik. Gdy znajdzie pracę pending,
+Co POLL_INTERVAL sekund sprawdza tabelę jobs. Gdy znajdzie pracę pending,
 zmienia jej status na in_progress, wykonuje ją (WORK_TIME sekund),
 a potem ustawia status done.
 
@@ -12,7 +12,7 @@ import argparse
 import os
 import time
 
-from queue_file import finish_job, take_job
+from queue_db import connect, finish_job, take_job
 
 WORK_TIME = 30
 POLL_INTERVAL = 5
@@ -26,16 +26,17 @@ def main() -> None:
                         help="czas wykonania jednej pracy w sekundach")
     args = parser.parse_args()
 
+    conn = connect()
     print(f"[{args.name}] start, czekam na prace...")
     while True:
-        job = take_job(args.name)
+        job = take_job(conn, args.name)
         if job is None:
             time.sleep(POLL_INTERVAL)
             continue
 
         print(f"[{args.name}] praca {job['id']}: in_progress")
         time.sleep(args.work_time)
-        finish_job(job["id"])
+        finish_job(conn, job["id"])
         print(f"[{args.name}] praca {job['id']}: done")
 
 

@@ -1,15 +1,16 @@
 # git-lab
 
-## Kolejkowanie na plikach (`queues_on_files`)
+## Kolejkowanie na SQLite (`queues_on_sqlite`)
 
-Kolejka prac (np. rozmów na infolinii) zapisywana w pliku `queue.csv`.
+Logika z `queues_on_files`, ale prace są zapisywane w bazie SQLite
+(`queue.db`, tabela `jobs`) zamiast w pliku CSV.
 Każda praca ma status: `pending` → `in_progress` → `done`.
 
 - `producer.py` - dodaje prace do kolejki (status `pending`),
-- `consumer.py` - działa w pętli `while True`, co 5 s sprawdza plik,
+- `consumer.py` - działa w pętli `while True`, co 5 s sprawdza bazę,
   pobiera pracę (`in_progress`), wykonuje ją 30 s i oznacza jako `done`,
-- `queue_file.py` - wspólna logika; dostęp do pliku chroni blokada
-  `fcntl.flock`, więc kilku konsumerów nie weźmie tej samej pracy.
+- `queue_db.py` - wspólna logika; pobranie pracy odbywa się w transakcji
+  `BEGIN IMMEDIATE`, więc kilku konsumerów nie weźmie tej samej pracy.
 
 ### Uruchomienie
 
@@ -18,4 +19,10 @@ python producer.py --count 100   # 100 prac na kolejkę
 python consumer.py --name c1     # kilku konsumerów, każdy w osobnym terminalu
 python consumer.py --name c2
 python consumer.py --name c3
+```
+
+Podgląd stanu kolejki:
+
+```bash
+sqlite3 queue.db "SELECT status, COUNT(*) FROM jobs GROUP BY status"
 ```
