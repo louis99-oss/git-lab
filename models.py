@@ -1,33 +1,42 @@
-"""Modele danych - po jednej klasie na każdy plik CSV."""
+"""Modele SQLAlchemy - po jednej tabeli na każdy plik CSV."""
+from sqlalchemy import Float, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from database import Base
 
 
-class Movie:
-    def __init__(self, movie_id: int, title: str, genres: str):
-        self.movieId = movie_id
-        self.title = title
-        self.genres = genres
+class Movie(Base):
+    __tablename__ = "movies"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title: Mapped[str] = mapped_column(String)
+    genres: Mapped[str] = mapped_column(String)
 
 
-class Link:
-    def __init__(self, movie_id: int, imdb_id: str, tmdb_id: int | None):
-        self.movieId = movie_id
-        self.imdbId = imdb_id
-        self.tmdbId = tmdb_id
+class Link(Base):
+    __tablename__ = "links"
+
+    movie_id: Mapped[int] = mapped_column(ForeignKey("movies.id"),
+                                          primary_key=True)
+    imdb_id: Mapped[str] = mapped_column(String)
+    tmdb_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
-class Rating:
-    def __init__(self, user_id: int, movie_id: int, rating: float,
-                 timestamp: int):
-        self.userId = user_id
-        self.movieId = movie_id
-        self.rating = rating
-        self.timestamp = timestamp
+class Rating(Base):
+    __tablename__ = "ratings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer)
+    movie_id: Mapped[int] = mapped_column(ForeignKey("movies.id"))
+    rating: Mapped[float] = mapped_column(Float)
+    timestamp: Mapped[int] = mapped_column(Integer)
 
 
-class Tag:
-    def __init__(self, user_id: int, movie_id: int, tag: str,
-                 timestamp: int):
-        self.userId = user_id
-        self.movieId = movie_id
-        self.tag = tag
-        self.timestamp = timestamp
+class Tag(Base):
+    __tablename__ = "tags"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer)
+    movie_id: Mapped[int] = mapped_column(ForeignKey("movies.id"))
+    tag: Mapped[str] = mapped_column(String)
+    timestamp: Mapped[int] = mapped_column(Integer)

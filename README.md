@@ -1,26 +1,20 @@
 # git-lab
 
-## API - wstęp (`python_api`)
+## API z SQLite i SQLAlchemy (`python_api_sqlite`)
 
-API w FastAPI zwracające dane o filmach z plików CSV (`data/`).
+API z `python_api` przepięte z plików CSV na bazę SQLite (`movies.db`)
+obsługiwaną przez SQLAlchemy.
 
-| Endpoint   | Zwraca                                  |
-|------------|-----------------------------------------|
-| `/`        | `{"hello": "world"}`                    |
-| `/movies`  | lista filmów (`movies.csv`)             |
-| `/links`   | linki do IMDb/TMDb (`links.csv`)        |
-| `/ratings` | oceny (`ratings.csv`)                   |
-| `/tags`    | tagi (`tags.csv`)                       |
-
-Każdy wiersz pliku zamieniany jest na obiekt klasy z `models.py`
-(`Movie`, `Link`, `Rating`, `Tag`) i serializowany przez `__dict__`.
+- `database.py` - silnik, sesja i zależność `get_db` dla FastAPI,
+- `models.py` - tabele `movies`, `links`, `ratings`, `tags`,
+- `schemas.py` - schematy Pydantic (jak dane wyglądają w JSON-ie),
+- `load_data.py` - tworzy schemat bazy i ładuje dane z `data/*.csv`,
+- `main.py` - endpointy `/movies`, `/links`, `/ratings`, `/tags`.
 
 ### Uruchomienie
 
 ```bash
 pip install -r requirements.txt
+python load_data.py          # jednorazowo - tworzy i wypełnia movies.db
 uvicorn main:app --reload
 ```
-
-Potem w przeglądarce: http://127.0.0.1:8000/movies
-(dokumentacja: http://127.0.0.1:8000/docs).
